@@ -1,0 +1,27 @@
+
+# Dépendances
+node_modules/
+
+# Build de production
+dist/
+
+# Rapports de tests
+coverage/
+
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Fichiers téléversés
+uploads/
+
+# Données PostgreSQL
+postgres-data/
+
+# Logs
+*.log
+
+# Fichiers système
+.DS_Store
+Thumbs.db
