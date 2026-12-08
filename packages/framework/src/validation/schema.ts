@@ -94,3 +94,108 @@ export function string(
     }
   };
 }
+
+/**
+ * Options de validation d'un nombre.
+ */
+export interface NumberOptions {
+  min?: number;
+  max?: number;
+  integer?: boolean;
+  positive?: boolean;
+  negative?: boolean;
+}
+
+/**
+ * Création d'un schéma numérique.
+ */
+export function number(
+  options: NumberOptions = {}
+): Schema<number> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<number> {
+
+      const errors: ValidationIssue[] = [];
+
+      // Vérification du type
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value)
+      ) {
+        return {
+          success: false,
+          errors: [
+            {
+              path,
+              message: "Un nombre valide est attendu."
+            }
+          ]
+        };
+      }
+
+      // Vérification du nombre entier
+      if (
+        options.integer &&
+        !Number.isInteger(value)
+      ) {
+        errors.push({
+          path,
+          message: "Un nombre entier est attendu."
+        });
+      }
+
+      // Valeur minimale
+      if (
+        options.min !== undefined &&
+        value < options.min
+      ) {
+        errors.push({
+          path,
+          message: `La valeur minimale est ${options.min}.`
+        });
+      }
+
+      // Valeur maximale
+      if (
+        options.max !== undefined &&
+        value > options.max
+      ) {
+        errors.push({
+          path,
+          message: `La valeur maximale est ${options.max}.`
+        });
+      }
+
+      // Nombre strictement positif
+      if (options.positive && value <= 0) {
+        errors.push({
+          path,
+          message: "Un nombre positif est attendu."
+        });
+      }
+
+      // Nombre strictement négatif
+      if (options.negative && value >= 0) {
+        errors.push({
+          path,
+          message: "Un nombre négatif est attendu."
+        });
+      }
+
+      if (errors.length > 0) {
+        return {
+          success: false,
+          errors
+        };
+      }
+
+      return {
+        success: true,
+        data: value
+      };
+    }
+  };
+}

@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   string,
+  number,
   validate,
   ValidationError
 } from "./index.js";
@@ -115,3 +116,115 @@ describe("Validation des chaînes de caractères", () => {
     });
   });
 });
+
+describe("Validation des nombres", () => {
+
+  it("accepte un nombre entier", () => {
+    expect(validate(number(), 25)).toBe(25);
+  });
+
+  it("accepte un nombre décimal", () => {
+    expect(validate(number(), 12.5)).toBe(12.5);
+  });
+
+  it("refuse une chaîne numérique", () => {
+    expect(() => validate(number(), "25"))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse NaN", () => {
+    expect(() => validate(number(), NaN))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse Infinity", () => {
+    expect(() => validate(number(), Infinity))
+      .toThrow(ValidationError);
+  });
+
+  it("accepte un entier obligatoire", () => {
+    expect(validate(number({ integer: true }), 10))
+      .toBe(10);
+  });
+
+  it("refuse un décimal si un entier est attendu", () => {
+    expect(() => validate(
+      number({ integer: true }), 10.5
+    )).toThrow(ValidationError);
+  });
+
+  it("refuse une valeur inférieure au minimum", () => {
+    expect(() => validate(number({ min: 5 }), 2))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse une valeur supérieure au maximum", () => {
+    expect(() => validate(number({ max: 10 }), 20))
+      .toThrow(ValidationError);
+  });
+
+  it("accepte les valeurs limites", () => {
+    const schema = number({ min: 5, max: 10 });
+
+    expect(validate(schema, 5)).toBe(5);
+    expect(validate(schema, 10)).toBe(10);
+  });
+
+  it("accepte un nombre positif", () => {
+    expect(validate(number({ positive: true }), 5))
+      .toBe(5);
+  });
+
+  it("refuse un nombre négatif si positif attendu", () => {
+    expect(() => validate(
+      number({ positive: true }), -5
+    )).toThrow(ValidationError);
+  });
+
+  it("accepte un nombre négatif", () => {
+    expect(validate(number({ negative: true }), -5))
+      .toBe(-5);
+  });
+
+  it("refuse un nombre positif si négatif attendu", () => {
+    expect(() => validate(
+      number({ negative: true }), 5
+    )).toThrow(ValidationError);
+  });
+
+  it("refuse zéro pour un signe strict", () => {
+    expect(() => validate(
+      number({ positive: true }), 0
+    )).toThrow(ValidationError);
+
+    expect(() => validate(
+      number({ negative: true }), 0
+    )).toThrow(ValidationError);
+  });
+
+  it("accepte zéro sans contrainte de signe", () => {
+    expect(validate(number(), 0)).toBe(0);
+  });
+
+  it("retourne plusieurs erreurs numériques", () => {
+    const schema = number({
+      integer: true,
+      min: 5
+    });
+
+    expect(schema.validate(2.5, "position")).toEqual({
+      success: false,
+      errors: [
+        {
+          path: "position",
+          message: "Un nombre entier est attendu."
+        },
+        {
+          path: "position",
+          message: "La valeur minimale est 5."
+        }
+      ]
+    });
+  });
+});
+
