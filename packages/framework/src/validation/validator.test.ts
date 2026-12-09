@@ -6,6 +6,7 @@ import {
   boolean,
   enumeration,
   array,
+  object,
   validate,
   ValidationError
 } from "./index.js";
@@ -449,6 +450,201 @@ describe("Validation des tableaux", () => {
           message: "Un nombre valide est attendu."
         }
       ]
+    });
+  });
+});
+
+describe("Validation des objets", () => {
+
+  it("accepte un objet valide", () => {
+    const schema = object({
+      name: string(),
+      age: number()
+    });
+
+    expect(validate(schema, {
+      name: "Aurélie",
+      age: 38
+    })).toEqual({
+      name: "Aurélie",
+      age: 38
+    });
+  });
+
+  it("refuse une chaîne de caractères", () => {
+    expect(() => validate(object({}), "test"))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse null", () => {
+    expect(() => validate(object({}), null))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un tableau", () => {
+    expect(() => validate(object({}), []))
+      .toThrow(ValidationError);
+  });
+
+  it("accepte un objet vide", () => {
+    expect(validate(object({}), {}))
+      .toEqual({});
+  });
+
+  it("refuse un champ obligatoire absent", () => {
+    const schema = object({
+      name: string()
+    });
+
+    expect(() => validate(schema, {}))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un champ invalide", () => {
+    const schema = object({
+      name: string()
+    });
+
+    expect(() => validate(schema, {
+      name: 123
+    })).toThrow(ValidationError);
+  });
+
+  it("supprime les champs non autorisés", () => {
+    const schema = object({
+      name: string()
+    });
+
+    expect(validate(schema, {
+      name: "Aurélie",
+      role: "admin",
+      id: 42
+    })).toEqual({
+      name: "Aurélie"
+    });
+  });
+
+  it("retourne plusieurs erreurs", () => {
+    const schema = object({
+      name: string(),
+      age: number()
+    });
+
+    expect(schema.validate({
+      name: 123,
+      age: "test"
+    })).toEqual({
+      success: false,
+      errors: [
+        {
+          path: "name",
+          message: "Une chaîne de caractères est attendue."
+        },
+        {
+          path: "age",
+          message: "Un nombre valide est attendu."
+        }
+      ]
+    });
+  });
+
+  it("accepte les objets imbriqués", () => {
+    const schema = object({
+      address: object({
+        city: string()
+      })
+    });
+
+    expect(validate(schema, {
+      address: {
+        city: "Paris"
+      }
+    })).toEqual({
+      address: {
+        city: "Paris"
+      }
+    });
+  });
+
+  it("indique le chemin des erreurs imbriquées", () => {
+    const schema = object({
+      address: object({
+        city: string()
+      })
+    });
+
+    expect(schema.validate({
+      address: {
+        city: 123
+      }
+    })).toEqual({
+      success: false,
+      errors: [
+        {
+          path: "address.city",
+          message: "Une chaîne de caractères est attendue."
+        }
+      ]
+    });
+  });
+
+  it("accepte un tableau dans un objet", () => {
+    const schema = object({
+      destinations: array(string())
+    });
+
+    expect(validate(schema, {
+      destinations: ["Paris", "Rome"]
+    })).toEqual({
+      destinations: ["Paris", "Rome"]
+    });
+  });
+
+  it("accepte un tableau d'objets", () => {
+    const schema = array(
+      object({
+        city: string()
+      })
+    );
+
+    expect(validate(schema, [
+      { city: "Paris" },
+      { city: "Rome" }
+    ])).toEqual([
+      { city: "Paris" },
+      { city: "Rome" }
+    ]);
+  });
+
+  it("refuse les champs hérités du prototype", () => {
+    const schema = object({
+      name: string()
+    });
+
+    const input: unknown = Object.create({
+      name: "Test"
+    });
+
+    expect(() => validate(schema, input))
+      .toThrow(ValidationError);
+  });
+
+  it("supprime les champs inconnus imbriqués", () => {
+    const schema = object({
+      user: object({
+        name: string()
+      })
+    });
+
+    expect(validate(schema, {
+      user: {
+        name: "Aurélie",
+        role: "admin"
+      }
+    })).toEqual({
+      user: {
+        name: "Aurélie"
+      }
     });
   });
 });

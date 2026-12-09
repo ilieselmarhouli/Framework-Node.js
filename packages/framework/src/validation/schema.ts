@@ -2,7 +2,8 @@
 import type {
   Schema,
   ValidationIssue,
-  ValidationResult
+  ValidationResult,
+  Infer
 } from "./types.js";
 
 /**
@@ -359,6 +360,98 @@ export function array<T>(
       return {
         success: true,
         data
+      };
+    }
+  };
+}
+
+/**
+ * Structure d'un schéma d'objet.
+ */
+export type ObjectShape = Record<
+  string,
+  Schema<unknown>
+>;
+
+/**
+ * Déduction automatique du type de sortie.
+ */
+export type ObjectOutput<S extends ObjectShape> = {
+  [K in keyof S]: Infer<S[K]>;
+};
+
+/**
+ * Création d'un schéma d'objet.
+ */
+export function object<S extends ObjectShape>(
+  shape: S
+): Schema<ObjectOutput<S>> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<ObjectOutput<S>> {
+
+      const errors: ValidationIssue[] = [];
+
+      // Vérification du type
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        Array.isArray(value)
+      ) {
+        return {
+          success: false,
+          errors: [
+            {
+              path,
+              message: "Un objet est attendu."
+            }
+          ]
+        };
+      }
+
+      const data: Record<string, unknown> = {};
+
+      // Validation des champs déclarés
+      for (const key of Object.keys(shape)) {
+        const fieldPath = path
+          ? `${path}.${key}`
+          : key;
+
+        const fieldValue: unknown =
+          Object.hasOwn(value, key)
+            ? Reflect.get(value, key)
+            : undefined;
+
+        const result = shape[key].validate(
+          fieldValue,
+          fieldPath
+        );
+
+        if (result.success) {
+          Object.defineProperty(data, key, {
+            value: result.data,
+            enumerable: true,
+            writable: true,
+            configurable: true
+          });
+        } else {
+          errors.push(...result.errors);
+        }
+      }
+
+      // Retour des erreurs
+      if (errors.length > 0) {
+        return {
+          success: false,
+          errors
+        };
+      }
+
+      return {
+        success: true,
+        data: data as ObjectOutput<S>
       };
     }
   };
