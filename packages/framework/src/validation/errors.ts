@@ -16,3 +16,13 @@ export class ValidationError extends Error {
     this.name = "ValidationError";
   }
 }
+
+/**
+ * Erreur de configuration d'un schéma.
+ */
+export class SchemaConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SchemaConfigurationError";
+  }
+}

@@ -5,6 +5,50 @@ import type {
   ValidationResult,
   Infer
 } from "./types.js";
+import { SchemaConfigurationError } from "./errors.js";
+
+
+/**
+ * Vérifie la cohérence des bornes.
+ */
+function checkBounds(
+  min?: number,
+  max?: number,
+  length = false
+): void {
+
+  for (const bound of [min, max]) {
+    if (bound === undefined) {
+      continue;
+    }
+
+    if (!Number.isFinite(bound)) {
+      throw new SchemaConfigurationError(
+        "Les bornes doivent être des nombres finis."
+      );
+    }
+
+    if (
+      length &&
+      (!Number.isInteger(bound) || bound < 0)
+    ) {
+      throw new SchemaConfigurationError(
+        "Une longueur doit être un entier positif ou nul."
+      );
+    }
+  }
+
+  if (
+    min !== undefined &&
+    max !== undefined &&
+    min > max
+  ) {
+    throw new SchemaConfigurationError(
+      "Le minimum ne peut pas dépasser le maximum."
+    );
+  }
+}
+
 
 /**
  * Options de validation d'une chaîne.
@@ -21,6 +65,9 @@ export interface StringOptions {
 export function string(
   options: StringOptions = {}
 ): Schema<string> {
+
+  checkBounds(options.min, options.max, true);
+
   return {
     validate(
       value: unknown,
@@ -113,6 +160,15 @@ export interface NumberOptions {
 export function number(
   options: NumberOptions = {}
 ): Schema<number> {
+
+  checkBounds(options.min, options.max);
+
+  if (options.positive && options.negative) {
+    throw new SchemaConfigurationError(
+      "Un nombre ne peut pas être positif et négatif."
+    );
+  }
+
   return {
     validate(
       value: unknown,
@@ -243,6 +299,11 @@ export function enumeration<
 
   const allowedValues = [...values];
 
+  if (allowedValues.length === 0) {
+  throw new SchemaConfigurationError(
+    "La liste des valeurs autorisées ne peut pas être vide."
+  );
+}
   return {
     validate(
       value: unknown,
@@ -289,6 +350,9 @@ export function array<T>(
   itemSchema: Schema<T>,
   options: ArrayOptions = {}
 ): Schema<T[]> {
+
+  checkBounds(options.min, options.max, true);
+
   return {
     validate(
       value: unknown,

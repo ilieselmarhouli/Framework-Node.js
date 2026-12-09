@@ -1,5 +1,4 @@
-
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, expectTypeOf } from "vitest";
 import {
   string,
   number,
@@ -10,7 +9,8 @@ import {
   optional,
   defaultValue,
   validate,
-  ValidationError
+  ValidationError,
+  SchemaConfigurationError
 } from "./index.js";
 
 
@@ -714,6 +714,145 @@ describe("Validation des champs facultatifs", () => {
     expect(() => validate(schema, {
       description: 123
     })).toThrow(ValidationError);
+  });
+});
+
+describe("Configuration des schémas", () => {
+
+  it("refuse des longueurs contradictoires", () => {
+    expect(() => string({ min: 10, max: 2 }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une longueur négative", () => {
+    expect(() => string({ min: -1 }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une longueur décimale", () => {
+    expect(() => string({ max: 2.5 }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une borne infinie", () => {
+    expect(() => number({ max: Infinity }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une borne NaN", () => {
+    expect(() => number({ min: NaN }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse des bornes numériques contradictoires", () => {
+    expect(() => number({ min: 20, max: 10 }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse des signes contradictoires", () => {
+    expect(() => number({
+      positive: true,
+      negative: true
+    })).toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse des tailles de tableau contradictoires", () => {
+    expect(() => array(string(), {
+      min: 5,
+      max: 2
+    })).toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une taille de tableau négative", () => {
+    expect(() => array(string(), { min: -1 }))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("refuse une enumeration vide", () => {
+    expect(() => enumeration([]))
+      .toThrow(SchemaConfigurationError);
+  });
+
+  it("accepte des bornes identiques", () => {
+    expect(validate(
+      string({ min: 3, max: 3 }),
+      "ABC"
+    )).toBe("ABC");
+  });
+
+  it("accepte une longueur nulle", () => {
+    expect(validate(
+      string({ min: 0, max: 0 }),
+      ""
+    )).toBe("");
+  });
+
+  it("identifie correctement une erreur de configuration", () => {
+    const error = new SchemaConfigurationError("Test");
+
+    expect(error.name).toBe("SchemaConfigurationError");
+    expect(error.message).toBe("Test");
+  });
+});
+
+describe("Typage du validateur", () => {
+
+  it("déduit le type string", () => {
+    const result = validate(string(), "Paris");
+
+    expectTypeOf(result).toEqualTypeOf<string>();
+  });
+
+  it("déduit le type number", () => {
+    const result = validate(number(), 10);
+
+    expectTypeOf(result).toEqualTypeOf<number>();
+  });
+
+  it("déduit le type boolean", () => {
+    const result = validate(boolean(), true);
+
+    expectTypeOf(result).toEqualTypeOf<boolean>();
+  });
+
+  it("déduit le type d'une enumeration", () => {
+    const result = validate(
+      enumeration(["public", "private"]),
+      "public"
+    );
+
+    expectTypeOf(result)
+      .toEqualTypeOf<"public" | "private">();
+  });
+
+  it("déduit le type d'un tableau", () => {
+    const result = validate(
+      array(string()),
+      ["Paris"]
+    );
+
+    expectTypeOf(result).toEqualTypeOf<string[]>();
+  });
+
+  it("déduit les types des propriétés d'un objet", () => {
+    const schema = object({
+      title: string(),
+      description: optional(string()),
+      isPublic: defaultValue(boolean(), false)
+    });
+
+    const result = validate(schema, {
+      title: "Voyage"
+    });
+
+    expectTypeOf(result.title)
+      .toEqualTypeOf<string>();
+
+    expectTypeOf(result.description)
+      .toEqualTypeOf<string | undefined>();
+
+    expectTypeOf(result.isPublic)
+      .toEqualTypeOf<boolean>();
   });
 });
 
