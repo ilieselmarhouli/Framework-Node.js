@@ -1,11 +1,15 @@
 
 import { describe, it, expect } from "vitest";
+
 import {
   string,
   number,
+  boolean,
+  enumeration,
   validate,
   ValidationError
 } from "./index.js";
+
 
 describe("Validation des chaînes de caractères", () => {
 
@@ -225,6 +229,109 @@ describe("Validation des nombres", () => {
         }
       ]
     });
+  });
+});
+
+describe("Validation des booléens", () => {
+
+  it("accepte true", () => {
+    expect(validate(boolean(), true)).toBe(true);
+  });
+
+  it("accepte false", () => {
+    expect(validate(boolean(), false)).toBe(false);
+  });
+
+  it("refuse une chaîne de caractères", () => {
+    expect(() => validate(boolean(), "true"))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un nombre", () => {
+    expect(() => validate(boolean(), 1))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse null", () => {
+    expect(() => validate(boolean(), null))
+      .toThrow(ValidationError);
+  });
+
+  it("retourne le détail de l'erreur", () => {
+    expect(boolean().validate("false", "isPublic"))
+      .toEqual({
+        success: false,
+        errors: [
+          {
+            path: "isPublic",
+            message: "Un booléen est attendu."
+          }
+        ]
+      });
+  });
+});
+
+describe("Validation des valeurs autorisées", () => {
+
+  it("accepte une valeur autorisée", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(validate(schema, "public")).toBe("public");
+  });
+
+  it("accepte une autre valeur autorisée", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(validate(schema, "private")).toBe("private");
+  });
+
+  it("refuse une valeur non autorisée", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(() => validate(schema, "admin"))
+      .toThrow(ValidationError);
+  });
+
+  it("respecte la casse", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(() => validate(schema, "PUBLIC"))
+      .toThrow(ValidationError);
+  });
+
+  it("accepte des valeurs numériques", () => {
+    const schema = enumeration([1, 2, 3]);
+
+    expect(validate(schema, 2)).toBe(2);
+  });
+
+  it("refuse une chaîne à la place d'un nombre", () => {
+    const schema = enumeration([1, 2, 3]);
+
+    expect(() => validate(schema, "2"))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse null", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(() => validate(schema, null))
+      .toThrow(ValidationError);
+  });
+
+  it("retourne le détail de l'erreur", () => {
+    const schema = enumeration(["public", "private"]);
+
+    expect(schema.validate("admin", "visibility"))
+      .toEqual({
+        success: false,
+        errors: [
+          {
+            path: "visibility",
+            message: "Valeurs autorisées : public, private."
+          }
+        ]
+      });
   });
 });
 

@@ -199,3 +199,76 @@ export function number(
     }
   };
 }
+
+/**
+ * Création d'un schéma booléen.
+ */
+export function boolean(): Schema<boolean> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<boolean> {
+
+      if (typeof value !== "boolean") {
+        return {
+          success: false,
+          errors: [
+            {
+              path,
+              message: "Un booléen est attendu."
+            }
+          ]
+        };
+      }
+
+      return {
+        success: true,
+        data: value
+      };
+    }
+  };
+}
+
+/**
+ * Création d'un schéma contenant
+ * une liste de valeurs autorisées.
+ */
+export function enumeration<
+  const T extends readonly (string | number)[]
+>(
+  values: T
+): Schema<T[number]> {
+
+  const allowedValues = [...values];
+
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<T[number]> {
+
+      const matchedValue = allowedValues.find(
+        allowed => allowed === value
+      );
+
+      if (matchedValue === undefined) {
+        return {
+          success: false,
+          errors: [
+            {
+              path,
+              message:
+                `Valeurs autorisées : ${allowedValues.join(", ")}.`
+            }
+          ]
+        };
+      }
+
+      return {
+        success: true,
+        data: matchedValue
+      };
+    }
+  };
+}
