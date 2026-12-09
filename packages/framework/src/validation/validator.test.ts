@@ -7,6 +7,8 @@ import {
   enumeration,
   array,
   object,
+  optional,
+  defaultValue,
   validate,
   ValidationError
 } from "./index.js";
@@ -646,6 +648,72 @@ describe("Validation des objets", () => {
         name: "Aurélie"
       }
     });
+  });
+});
+
+describe("Validation des champs facultatifs", () => {
+
+  it("accepte un champ absent", () => {
+    const schema = optional(string());
+
+    expect(validate(schema, undefined))
+      .toBeUndefined();
+  });
+
+  it("accepte un champ présent et valide", () => {
+    const schema = optional(string());
+
+    expect(validate(schema, "Bonjour"))
+      .toBe("Bonjour");
+  });
+
+  it("refuse un champ présent et invalide", () => {
+    const schema = optional(string());
+
+    expect(() => validate(schema, 123))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse null", () => {
+    const schema = optional(string());
+
+    expect(() => validate(schema, null))
+      .toThrow(ValidationError);
+  });
+
+  it("accepte un objet sans champ facultatif", () => {
+    const schema = object({
+      title: string(),
+      description: optional(string())
+    });
+
+    expect(validate(schema, {
+      title: "Voyage"
+    })).toEqual({
+      title: "Voyage"
+    });
+  });
+
+  it("conserve un champ facultatif renseigné", () => {
+    const schema = object({
+      description: optional(string())
+    });
+
+    expect(validate(schema, {
+      description: "Mes vacances"
+    })).toEqual({
+      description: "Mes vacances"
+    });
+  });
+
+  it("refuse un champ facultatif invalide", () => {
+    const schema = object({
+      description: optional(string())
+    });
+
+    expect(() => validate(schema, {
+      description: 123
+    })).toThrow(ValidationError);
   });
 });
 

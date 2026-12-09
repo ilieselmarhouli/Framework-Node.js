@@ -373,12 +373,30 @@ export type ObjectShape = Record<
   Schema<unknown>
 >;
 
+
 /**
- * Déduction automatique du type de sortie.
+ * Identification des champs facultatifs.
+ */
+type OptionalKeys<S extends ObjectShape> = {
+  [K in keyof S]-?:
+    undefined extends Infer<S[K]> ? K : never;
+}[keyof S];
+
+/**
+ * Identification des champs obligatoires.
+ */
+type RequiredKeys<S extends ObjectShape> =
+  Exclude<keyof S, OptionalKeys<S>>;
+
+/**
+ * Type final de l'objet validé.
  */
 export type ObjectOutput<S extends ObjectShape> = {
-  [K in keyof S]: Infer<S[K]>;
+  [K in RequiredKeys<S>]: Infer<S[K]>;
+} & {
+  [K in OptionalKeys<S>]?: Infer<S[K]>;
 };
+
 
 /**
  * Création d'un schéma d'objet.
@@ -429,16 +447,20 @@ export function object<S extends ObjectShape>(
           fieldPath
         );
 
-        if (result.success) {
-          Object.defineProperty(data, key, {
-            value: result.data,
-            enumerable: true,
-            writable: true,
-            configurable: true
-          });
-        } else {
-          errors.push(...result.errors);
-        }
+        
+if (result.success) {
+  if (result.data !== undefined) {
+    Object.defineProperty(data, key, {
+      value: result.data,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  }
+} else {
+  errors.push(...result.errors);
+}
+
       }
 
       // Retour des erreurs
@@ -453,6 +475,55 @@ export function object<S extends ObjectShape>(
         success: true,
         data: data as ObjectOutput<S>
       };
+    }
+  };
+}
+
+/**
+ * Rend un champ facultatif.
+ */
+export function optional<T>(
+  schema: Schema<T>
+): Schema<T | undefined> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<T | undefined> {
+
+      // Le champ est absent
+      if (value === undefined) {
+        return {
+          success: true,
+          data: undefined
+        };
+      }
+
+      // Le champ est présent : on le valide
+      return schema.validate(value, path);
+    }
+  };
+}
+
+/**
+ * Attribue une valeur par défaut
+ * lorsque le champ est absent.
+ */
+export function defaultValue<T>(
+  schema: Schema<T>,
+  fallback: T
+): Schema<T> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<T> {
+
+      if (value === undefined) {
+        return schema.validate(fallback, path);
+      }
+
+      return schema.validate(value, path);
     }
   };
 }
