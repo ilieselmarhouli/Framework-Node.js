@@ -69,3 +69,9 @@ export interface DatabaseConfig {
   idleTimeoutMillis?: number;
   connectionTimeoutMillis?: number;
 }
+/**
+ * Définition des tables et de leurs colonnes.
+ */
+export type DatabaseSchema = Readonly<
+  Record<string, readonly string[]>
+>;
