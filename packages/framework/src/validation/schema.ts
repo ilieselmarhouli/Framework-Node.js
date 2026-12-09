@@ -272,3 +272,94 @@ export function enumeration<
     }
   };
 }
+
+/**
+ * Options de validation d'un tableau.
+ */
+export interface ArrayOptions {
+  min?: number;
+  max?: number;
+}
+
+/**
+ * Création d'un schéma de tableau.
+ */
+export function array<T>(
+  itemSchema: Schema<T>,
+  options: ArrayOptions = {}
+): Schema<T[]> {
+  return {
+    validate(
+      value: unknown,
+      path = ""
+    ): ValidationResult<T[]> {
+
+      const errors: ValidationIssue[] = [];
+      const data: T[] = [];
+
+      // Vérification du type
+      if (!Array.isArray(value)) {
+        return {
+          success: false,
+          errors: [
+            {
+              path,
+              message: "Un tableau est attendu."
+            }
+          ]
+        };
+      }
+
+      // Nombre minimum d'éléments
+      if (
+        options.min !== undefined &&
+        value.length < options.min
+      ) {
+        errors.push({
+          path,
+          message: `Minimum ${options.min} éléments requis.`
+        });
+      }
+
+      // Nombre maximum d'éléments
+      if (
+        options.max !== undefined &&
+        value.length > options.max
+      ) {
+        errors.push({
+          path,
+          message: `Maximum ${options.max} éléments autorisés.`
+        });
+      }
+
+      // Validation de chaque élément
+      for (let index = 0; index < value.length; index++) {
+        const item: unknown = value[index];
+
+        const result = itemSchema.validate(
+          item,
+          `${path}[${index}]`
+        );
+
+        if (result.success) {
+          data.push(result.data);
+        } else {
+          errors.push(...result.errors);
+        }
+      }
+
+      // Retour des erreurs
+      if (errors.length > 0) {
+        return {
+          success: false,
+          errors
+        };
+      }
+
+      return {
+        success: true,
+        data
+      };
+    }
+  };
+}

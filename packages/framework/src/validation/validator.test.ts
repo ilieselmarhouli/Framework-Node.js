@@ -1,11 +1,11 @@
 
 import { describe, it, expect } from "vitest";
-
 import {
   string,
   number,
   boolean,
   enumeration,
+  array,
   validate,
   ValidationError
 } from "./index.js";
@@ -332,6 +332,124 @@ describe("Validation des valeurs autorisées", () => {
           }
         ]
       });
+  });
+});
+
+describe("Validation des tableaux", () => {
+
+  it("accepte un tableau de chaînes", () => {
+    const schema = array(string());
+
+    expect(validate(schema, ["Paris", "Rome"]))
+      .toEqual(["Paris", "Rome"]);
+  });
+
+  it("accepte un tableau de nombres", () => {
+    const schema = array(number());
+
+    expect(validate(schema, [1, 2, 3]))
+      .toEqual([1, 2, 3]);
+  });
+
+  it("accepte un tableau vide", () => {
+    expect(validate(array(string()), []))
+      .toEqual([]);
+  });
+
+  it("refuse une chaîne de caractères", () => {
+    expect(() => validate(array(string()), "Paris"))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un objet", () => {
+    expect(() => validate(array(string()), {}))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse null", () => {
+    expect(() => validate(array(string()), null))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un élément invalide", () => {
+    const schema = array(string());
+
+    expect(() => validate(schema, ["Paris", 42]))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un tableau trop court", () => {
+    const schema = array(string(), { min: 2 });
+
+    expect(() => validate(schema, ["Paris"]))
+      .toThrow(ValidationError);
+  });
+
+  it("refuse un tableau trop long", () => {
+    const schema = array(string(), { max: 2 });
+
+    expect(() => validate(
+      schema,
+      ["Paris", "Rome", "Londres"]
+    )).toThrow(ValidationError);
+  });
+
+  it("accepte les tailles limites", () => {
+    const schema = array(string(), {
+      min: 1,
+      max: 2
+    });
+
+    expect(validate(schema, ["Paris"]))
+      .toEqual(["Paris"]);
+
+    expect(validate(schema, ["Paris", "Rome"]))
+      .toEqual(["Paris", "Rome"]);
+  });
+
+  it("indique la position des erreurs", () => {
+    const schema = array(string());
+
+    expect(schema.validate(
+      ["Paris", 42, false],
+      "destinations"
+    )).toEqual({
+      success: false,
+      errors: [
+        {
+          path: "destinations[1]",
+          message: "Une chaîne de caractères est attendue."
+        },
+        {
+          path: "destinations[2]",
+          message: "Une chaîne de caractères est attendue."
+        }
+      ]
+    });
+  });
+
+  it("supporte les tableaux imbriqués", () => {
+    const schema = array(array(number()));
+
+    expect(validate(schema, [[1, 2], [3, 4]]))
+      .toEqual([[1, 2], [3, 4]]);
+  });
+
+  it("indique le chemin des erreurs imbriquées", () => {
+    const schema = array(array(number()));
+
+    expect(schema.validate(
+      [[1, "test"]],
+      "values"
+    )).toEqual({
+      success: false,
+      errors: [
+        {
+          path: "values[0][1]",
+          message: "Un nombre valide est attendu."
+        }
+      ]
+    });
   });
 });
 
